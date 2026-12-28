@@ -698,7 +698,7 @@ namespace WinDbgMemViewer
         {
             MemoryReadResult probe = await TryReadAsync(address, 1);
             if (probe == null || probe.Valid == null || probe.Valid.Length == 0 || !probe.Valid[0])
-                return "Memory at this address is not available for reading.";
+                return "Memory unreadable";
 
             string symbol = await ResolveHoverSymbolAsync(address);
             string unicode = await ReadStringAsync(address, true);
