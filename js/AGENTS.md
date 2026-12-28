@@ -1173,8 +1173,8 @@ unknown/heap выводятся без ошибок, x86-смещения TEB/PE
 ## walk.js: интеграция dumpinfo.dll
 
 - Основной источник карты памяти, модулей и якорей — расширение
-  `ext\<arch>\dumpinfo.dll` (команда `!dumpinfo`, протокол и поля —
-  `dumpinfo/doc/dumpinfo.md`). Старые механизмы (`!address`, `lm`, чтение PEB/TEB
+  `ext\<arch>\dumpinfo.dll` или `dumpinfo\bin\<arch>\dumpinfo.dll`
+  (команда `!dumpinfo`, протокол и поля — `dumpinfo/doc/dumpinfo.md`). Старые механизмы (`!address`, `lm`, чтение PEB/TEB
   через `host.memory`) остаются fallback-путями.
 - `queryDumpInfo(sections)` выполняет `!dumpinfo <sections>` и разбирает
   строки `#...` в `dumpInfoCache`. Успех — есть `#DUMPINFO` версии 1 и `#END`
@@ -1182,7 +1182,8 @@ unknown/heap выводятся без ошибок, x86-смещения TEB/PE
 - Если команда недоступна и загрузка ещё не пробовалась,
   `tryLoadDumpInfo()` ищет путь скрипта через `.scriptlist`
   (`JavaScript script from '...'`), берёт корень репозитория как родителя
-  каталога `js` и пробует `ext\<arch>\dumpinfo.dll`. Порядок архитектур:
+  каталога `js` и пробует `ext\<arch>\dumpinfo.dll`, затем fallback
+  `dumpinfo\bin\<arch>\dumpinfo.dll`. Порядок архитектур:
   сначала `host.currentSession.Attributes.Machine` (архитектура цели), затем
   `x64`, `x86`, `arm64` — x64-отладчик может открывать x86-дамп, поэтому
   архитектура цели не всегда совпадает с архитектурой дебагера. Путь в
@@ -1229,9 +1230,9 @@ unknown/heap выводятся без ошибок, x86-смещения TEB/PE
   (`osMajor`/`osMinor`), `getPebAddress()` — `#PEB.peb`. При отсутствии
   dumpinfo всё работает по-старому.
 - Проверка: в cdb без предварительного `.load` скрипт сам загружает
-  `ext/x64/dumpinfo.dll` на x64-дампе и `ext/x64/dumpinfo.dll` на x86-дампе
-  под x64-cdb (пробуя x86 и получая ошибку загрузки), а при отсутствии
-  каталога `ext` рядом со скриптом откатывается на `!address`/`lm`.
+  `ext/x64/dumpinfo.dll` (или `dumpinfo/bin/x64/dumpinfo.dll`) на x64-дампе и
+  тот же путь на x86-дампе под x64-cdb (пробуя x86 и получая ошибку загрузки),
+  а при отсутствии обоих каталогов рядом со скриптом откатывается на `!address`/`lm`.
 - Скриптовая команда `dumpinfo [sections] [-v]` (`runScriptDumpInfo`)
   повторяет параметры `!dumpinfo`. Сырые записи берутся через
   `queryDumpInfoRaw()` (`executeDumpInfoRaw()` пропускает `#DUMPINFO`/`#END`,

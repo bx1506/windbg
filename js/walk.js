@@ -5967,7 +5967,8 @@ function addressDelta(later, earlier) {
 //
 // Расширение — основной источник карты памяти, модулей, PEB/TEB/потоков.
 // Если команда !dumpinfo недоступна, скрипт пытается загрузить dumpinfo.dll
-// относительно самого скрипта (..\ext\<arch>\dumpinfo.dll). Архитектура
+// относительно самого скрипта: сначала старый путь ..\ext\<arch>\dumpinfo.dll,
+// затем fallback ..\dumpinfo\bin\<arch>\dumpinfo.dll. Архитектура
 // дебагера определяется перебором кандидатов: сначала архитектура цели из
 // host.currentSession.Attributes.Machine, затем остальные (x64-отладчик может
 // открывать x86-дамп, поэтому одной архитектуры цели недостаточно). Если
@@ -6423,26 +6424,32 @@ function tryLoadDumpInfo() {
     addArch("arm64");
 
     for (var a = 0; a < arches.length; a++) {
-        // В кавычках WinDbg трактует '\' как escape-символ, поэтому в
-        // команду .load путь передаётся с прямыми слешами.
-        var dll = (rootDir + "\\ext\\" + arches[a] + "\\dumpinfo.dll")
-            .replace(/\\/g, "/");
+        var relativePaths = [
+            "\\ext\\" + arches[a] + "\\dumpinfo.dll",
+            "\\dumpinfo\\bin\\" + arches[a] + "\\dumpinfo.dll"
+        ];
 
-        try {
-            var output = host.namespace.Debugger.Utility.Control
-                .ExecuteCommand('.load "' + dll + '"');
+        for (var p = 0; p < relativePaths.length; p++) {
+            // В кавычках WinDbg трактует '\' как escape-символ, поэтому в
+            // команду .load путь передаётся с прямыми слешами.
+            var dll = (rootDir + relativePaths[p]).replace(/\\/g, "/");
 
-            for (var line of output) {
-                // .load может вернуть сообщение об ошибке загрузки — его
-                // проверяет следующий вызов !dumpinfo info.
+            try {
+                var output = host.namespace.Debugger.Utility.Control
+                    .ExecuteCommand('.load "' + dll + '"');
+
+                for (var line of output) {
+                    // .load может вернуть сообщение об ошибке загрузки — его
+                    // проверяет следующий вызов !dumpinfo info.
+                }
+            } catch (error) {
+                // пробуем следующий путь/архитектуру
             }
-        } catch (error) {
-            // пробуем следующую архитектуру
-        }
 
-        if (parseDumpInfoCommand("info") !== null) {
-            dumpInfoCache.loadedPath = dll;
-            return true;
+            if (parseDumpInfoCommand("info") !== null) {
+                dumpInfoCache.loadedPath = dll;
+                return true;
+            }
         }
     }
 
