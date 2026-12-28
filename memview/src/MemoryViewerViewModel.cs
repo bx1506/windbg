@@ -79,7 +79,7 @@ namespace WinDbgMemViewer
         private string m_addressExpression = "@$scopeip";
         private bool m_isX64 = true;
         private int m_derefDepth = 1;
-        private MemoryOutputMode m_mode = MemoryOutputMode.None;
+        private MemoryOutputMode m_mode = MemoryOutputMode.Symbols;
         private int m_rowCount = 24;
         private ulong m_baseAddress;
         private bool m_hasBase;
