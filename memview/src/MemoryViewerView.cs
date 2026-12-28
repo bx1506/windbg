@@ -797,7 +797,7 @@ namespace WinDbgMemViewer
         private string GetHoverCell(ListBoxItem item, MouseEventArgs e)
         {
             int width = m_viewModel.IsX64 ? 16 : 8;
-            int columns = m_viewModel.DerefDepth + 2;
+            int columns = m_viewModel.DerefDepth + 1;
             int totalChars = columns * (width + 1) - 1;
             TextBlock textBlock = FindVisualChild<TextBlock>(item);
             Point point = textBlock != null ? e.GetPosition(textBlock) : e.GetPosition(item);
@@ -1072,7 +1072,7 @@ namespace WinDbgMemViewer
         private string GetCellUnderPointer(string row, ListBoxItem item, MouseEventArgs e)
         {
             int width = m_viewModel.IsX64 ? 16 : 8;
-            int maxColumn = m_viewModel.DerefDepth + 1;
+            int maxColumn = m_viewModel.DerefDepth;
             TextBlock textBlock = FindVisualChild<TextBlock>(item);
             Point point = textBlock != null ? e.GetPosition(textBlock) : e.GetPosition(item);
             double charWidth = m_charWidth > 0 ? m_charWidth : MeasureCharWidth(width);

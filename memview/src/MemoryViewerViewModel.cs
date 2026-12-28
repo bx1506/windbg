@@ -78,7 +78,7 @@ namespace WinDbgMemViewer
 
         private string m_addressExpression = "@$scopeip";
         private bool m_isX64 = true;
-        private int m_derefDepth;
+        private int m_derefDepth = 1;
         private MemoryOutputMode m_mode = MemoryOutputMode.None;
         private int m_rowCount = 24;
         private ulong m_baseAddress;
@@ -566,67 +566,85 @@ namespace WinDbgMemViewer
                 int size = m_isX64 ? 8 : 4;
                 int width = m_isX64 ? 16 : 8;
                 int depth = m_derefDepth;
+                int valueColumns = depth;
+                int storageColumns = Math.Max(1, valueColumns);
                 ulong baseAddress = EffectiveBase;
                 ulong endAddress = baseAddress + (ulong)(rows * size - 1);
                 if (!m_isX64)
                     endAddress &= 0xFFFFFFFFUL;
 
-                MemoryReadResult mainResult = await TryReadAsync(baseAddress, rows * size);
-                if (generation != m_renderGeneration)
-                    return;
-
                 ulong[][] values = new ulong[rows][];
                 bool[][] valid = new bool[rows][];
-                for (int i = 0; i < rows; i++)
+                if (valueColumns == 0)
                 {
-                    values[i] = new ulong[depth + 1];
-                    valid[i] = new bool[depth + 1];
-                    ulong v;
-                    if (TryGetValue(mainResult, i * size, size, out v))
+                    // При deref=0 показывается только колонка адресов.
+                    // Для output в слот 0 кладём сам адрес строки.
+                    for (int i = 0; i < rows; i++)
                     {
-                        values[i][0] = v;
+                        values[i] = new ulong[storageColumns];
+                        valid[i] = new bool[storageColumns];
+                        values[i][0] = RowAddress(baseAddress, i, size);
                         valid[i][0] = true;
                     }
                 }
-
-                if (depth > 0)
+                else
                 {
-                    var cache = new Dictionary<ulong, ulong?>();
-                    for (int d = 1; d <= depth; d++)
+                    MemoryReadResult mainResult = await TryReadAsync(baseAddress, rows * size);
+                    if (generation != m_renderGeneration)
+                        return;
+
+                    for (int i = 0; i < rows; i++)
                     {
-                        for (int i = 0; i < rows; i++)
+                        values[i] = new ulong[storageColumns];
+                        valid[i] = new bool[storageColumns];
+                        ulong v;
+                        if (TryGetValue(mainResult, i * size, size, out v))
                         {
-                            if (!valid[i][d - 1])
-                                continue;
-                            ulong target = values[i][d - 1];
-                            ulong? derefValue = await ReadCachedValueAsync(target, size, cache);
-                            if (generation != m_renderGeneration)
-                                return;
-                            if (derefValue.HasValue)
+                            values[i][0] = v;
+                            valid[i][0] = true;
+                        }
+                    }
+
+                    if (valueColumns > 1)
+                    {
+                        var cache = new Dictionary<ulong, ulong?>();
+                        for (int d = 1; d < valueColumns; d++)
+                        {
+                            for (int i = 0; i < rows; i++)
                             {
-                                values[i][d] = derefValue.Value;
-                                valid[i][d] = true;
+                                if (!valid[i][d - 1])
+                                    continue;
+                                ulong target = values[i][d - 1];
+                                ulong? derefValue = await ReadCachedValueAsync(target, size, cache);
+                                if (generation != m_renderGeneration)
+                                    return;
+                                if (derefValue.HasValue)
+                                {
+                                    values[i][d] = derefValue.Value;
+                                    valid[i][d] = true;
+                                }
                             }
                         }
                     }
                 }
 
+                int suffixIndex = valueColumns == 0 ? 0 : valueColumns - 1;
                 string[] suffixes = null;
                 if (m_mode == MemoryOutputMode.Symbols)
                 {
-                    suffixes = await ResolveSymbolsAsync(values, valid, depth, generation);
+                    suffixes = await ResolveSymbolsAsync(values, valid, suffixIndex, generation);
                     if (generation != m_renderGeneration)
                         return;
                 }
                 else if (m_mode == MemoryOutputMode.Ansi || m_mode == MemoryOutputMode.Unicode)
                 {
-                    suffixes = await ResolveStringsAsync(values, valid, depth, m_mode == MemoryOutputMode.Unicode, generation);
+                    suffixes = await ResolveStringsAsync(values, valid, suffixIndex, m_mode == MemoryOutputMode.Unicode, generation);
                     if (generation != m_renderGeneration)
                         return;
                 }
                 else if (m_mode == MemoryOutputMode.Dwords || m_mode == MemoryOutputMode.Qwords || m_mode == MemoryOutputMode.Bytes)
                 {
-                    suffixes = await ResolveDataAsync(values, valid, depth, m_mode, generation);
+                    suffixes = await ResolveDataAsync(values, valid, suffixIndex, m_mode, generation);
                     if (generation != m_renderGeneration)
                         return;
                 }
@@ -637,7 +655,7 @@ namespace WinDbgMemViewer
                     ulong rowAddress = RowAddress(baseAddress, i, size);
                     var sb = new StringBuilder();
                     sb.Append(FormatHex(rowAddress, width));
-                    for (int d = 0; d <= depth; d++)
+                    for (int d = 0; d < valueColumns; d++)
                     {
                         sb.Append(' ');
                         sb.Append(valid[i][d] ? FormatHex(values[i][d], width) : new string('?', width));
