@@ -3,6 +3,79 @@
 Набор инструментов для WinDbg/cdb и WinDbgX: расширения, JavaScript-скрипты и
 генератор тестовых дампов памяти.
 
+## Быстрая установка
+
+Готовые сборки уже лежат в репозитории — собирать ничего не нужно.
+Склонируйте репозиторий (`git clone https://github.com/bx1506/windbg-js.git`) или скачайте ZIP.
+В примерах ниже замените `C:\windbg-js` на путь к репозиторию. Команды вводятся в окне **Command** WinDbgX при открытом дампе или остановленной цели.
+
+### MemView (UI-расширение)
+
+Закройте WinDbgX и выполните из корня репозитория:
+
+```bat
+memview\bin\install.cmd
+```
+
+Запустите WinDbgX. Открытие: **View → MemView** или команда `.memview` (каждый вызов открывает новую вкладку **MemView**).
+
+### dumpinfo (расширение)
+
+Загрузите DLL под разрядность цели (`x64`, `x86` или `arm64`):
+
+```text
+.load C:\windbg-js\dumpinfo\bin\x86\dumpinfo.dll
+```
+
+Проверка:
+
+```text
+!dumpinfo info
+!dumpinfo map,modules,threads,process
+```
+
+### JS-скрипт walk.js
+
+Загрузите скрипт и назначьте удобный алиас:
+
+```text
+.scriptload C:\windbg-js\js\walk.js
+dx @$js1 = @$scriptContents
+as cmd dx @$js1.cmd
+```
+
+Теперь команды вызываются просто через `cmd ("...")`:
+
+```text
+cmd ("list 0x015306c8 -v")
+cmd ("tree 0x0152d370")
+cmd ("heap -v")
+cmd ("mem -v 00aff5e0")
+```
+
+**Пробел после имени алиаса обязателен** (это правило WinDbg для любых алиасов): пишите `cmd ("...")`; без пробела алиас не срабатывает.
+После перезагрузки скрипта (`.scriptunload` → `.scriptload`) повторите `dx @$js1 = @$scriptContents`.
+Скрипт при необходимости сам подгрузит `dumpinfo.dll` из `ext\<arch>\` или `dumpinfo\bin\<arch>\`.
+
+### Автозагрузка при старте WinDbgX
+
+Чтобы не вводить команды каждый раз, откройте в WinDbgX **Settings → Debugging settings** (горячая клавиша `Ctrl+Alt+P`) и вставьте в поле **Startup script**:
+
+```text
+.scriptload C:\windbg-js\js\walk.js
+dx @$js1 = @$scriptContents
+as cmd dx @$js1.cmd
+```
+
+Строки выполняются автоматически при открытии дампа или запуске цели — каждая непустая строка является отдельной командой WinDbgX.
+
+- `MemView` отдельной команды загрузки не требует: после `memview\bin\install.cmd` и перезапуска WinDbgX он доступен через **View → MemView** или `.memview`.
+- `dumpinfo.dll` в startup script добавлять не обязательно: `walk.js` сам загрузит его из `ext\<arch>\` или `dumpinfo\bin\<arch>\` под разрядность цели. Если `dumpinfo` нужен без скрипта, загрузите его вручную: `.load C:\windbg-js\dumpinfo\bin\<arch>\dumpinfo.dll`.
+
+Настройка хранится в `DbgX.xml` (например, `%LOCALAPPDATA%\Packages\Microsoft.WinDbg_8wekyb3d8bbwe\LocalCache\Local\DBG\DbgX.xml`, раздел `DebuggingSettings`, свойство `StartupScript`). После изменения Startup script перезапустите WinDbgX или откройте цель заново.
+
+Подробности — в README проектов: [`dumpinfo/README.md`](dumpinfo/README.md), [`memview/README.md`](memview/README.md), [`js/README.md`](js/README.md).
+
 ## Проекты
 
 | Папка | Назначение | Документация |
