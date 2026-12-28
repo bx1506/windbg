@@ -87,15 +87,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ## Установка
 
-Для Store-версии WinDbgX (`Microsoft.WinDbg_8wekyb3d8bbwe`) фактическая папка расширений:
+Скопировать готовую DLL в папку UI-расширений WinDbgX можно скриптом `bin\install.cmd`:
 
-```text
-%LOCALAPPDATA%\Packages\Microsoft.WinDbg_8wekyb3d8bbwe\LocalCache\Local\DBG\UIExtensions\
+```bat
+bin\install.cmd
 ```
 
-Для распакованной/xcopy-версии WinDbgX: `%LOCALAPPDATA%\dbg\UIExtensions\`.
+Без аргументов скрипт сам определяет существующие папки расширений и копирует `WinDbgMemViewer.dll` в каждую из них:
 
-Возьмите готовую DLL из `bin\WinDbgMemViewer.dll`, скопируйте её в соответствующую папку (остальные сборки уже есть в WinDbg) и полностью перезапустите WinDbgX.
+- Store-версия WinDbgX (`Microsoft.WinDbg_8wekyb3d8bbwe`):
+  `%LOCALAPPDATA%\Packages\Microsoft.WinDbg_8wekyb3d8bbwe\LocalCache\Local\DBG\UIExtensions\`
+- распакованная/xcopy-версия WinDbgX: `%LOCALAPPDATA%\dbg\UIExtensions\`
+
+Если ни одной папки ещё нет, выбирается путь по наличию Store-пакета. Можно указать папку явно: `bin\install.cmd "D:\path\to\UIExtensions"`.
+
+Также DLL можно скопировать вручную из `bin\WinDbgMemViewer.dll` в соответствующую папку (остальные сборки уже есть в WinDbg). После установки полностью перезапустите WinDbgX.
 
 ## Примечания
 
