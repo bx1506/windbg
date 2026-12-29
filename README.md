@@ -1,4 +1,4 @@
-# windbg-js
+# windbg
 
 Набор инструментов для WinDbg/cdb и WinDbgX: расширения, JavaScript-скрипты и
 генератор тестовых дампов памяти.
@@ -6,8 +6,8 @@
 ## Быстрая установка
 
 Готовые сборки уже лежат в репозитории — собирать ничего не нужно.
-Склонируйте репозиторий (`git clone https://github.com/bx1506/windbg-js.git`) или скачайте ZIP.
-В примерах ниже замените `C:\windbg-js` на путь к репозиторию. Команды вводятся в окне **Command** WinDbgX при открытом дампе или остановленной цели.
+Склонируйте репозиторий (`git clone https://github.com/bx1506/windbg.git`) или скачайте ZIP.
+В примерах ниже замените `C:\windbg` на путь к репозиторию. Команды вводятся в окне **Command** WinDbgX при открытом дампе или остановленной цели.
 
 ### MemView (UI-расширение)
 
@@ -24,7 +24,7 @@ memview\bin\install.cmd
 Загрузите DLL под разрядность цели (`x64`, `x86` или `arm64`):
 
 ```text
-.load C:\windbg-js\dumpinfo\bin\x86\dumpinfo.dll
+.load C:\windbg\dumpinfo\bin\x86\dumpinfo.dll
 ```
 
 Проверка:
@@ -39,7 +39,7 @@ memview\bin\install.cmd
 Загрузите скрипт и назначьте удобный алиас:
 
 ```text
-.scriptload C:\windbg-js\js\walk.js
+.scriptload C:\windbg\js\walk.js
 dx @$js1 = @$scriptContents
 as cmd dx @$js1.cmd
 ```
@@ -62,7 +62,7 @@ cmd ("mem -v 00aff5e0")
 Чтобы не вводить команды каждый раз, откройте в WinDbgX **Settings → Debugging settings** (горячая клавиша `Ctrl+Alt+P`) и вставьте в поле **Startup script**:
 
 ```text
-.scriptload C:\windbg-js\js\walk.js
+.scriptload C:\windbg\js\walk.js
 dx @$js1 = @$scriptContents
 as cmd dx @$js1.cmd
 ```
@@ -70,7 +70,7 @@ as cmd dx @$js1.cmd
 Строки выполняются автоматически при открытии дампа или запуске цели — каждая непустая строка является отдельной командой WinDbgX.
 
 - `MemView` отдельной команды загрузки не требует: после `memview\bin\install.cmd` и перезапуска WinDbgX он доступен через **View → MemView** или `.memview`.
-- `dumpinfo.dll` в startup script добавлять не обязательно: `walk.js` сам загрузит его из `ext\<arch>\` или `dumpinfo\bin\<arch>\` под разрядность цели. Если `dumpinfo` нужен без скрипта, загрузите его вручную: `.load C:\windbg-js\dumpinfo\bin\<arch>\dumpinfo.dll`.
+- `dumpinfo.dll` в startup script добавлять не обязательно: `walk.js` сам загрузит его из `ext\<arch>\` или `dumpinfo\bin\<arch>\` под разрядность цели. Если `dumpinfo` нужен без скрипта, загрузите его вручную: `.load C:\windbg\dumpinfo\bin\<arch>\dumpinfo.dll`.
 
 Настройка хранится в `DbgX.xml` (например, `%LOCALAPPDATA%\Packages\Microsoft.WinDbg_8wekyb3d8bbwe\LocalCache\Local\DBG\DbgX.xml`, раздел `DebuggingSettings`, свойство `StartupScript`). После изменения Startup script перезапустите WinDbgX или откройте цель заново.
 
@@ -91,7 +91,7 @@ as cmd dx @$js1.cmd
 ## Структура репозитория
 
 ```text
-windbg-js/
+windbg/
 ├─ dumpinfo/       WinDbg/cdb extension dumpinfo.dll
 │  ├─ bin/         готовые Release-DLL по архитектурам (x64, x86, arm64)
 │  ├─ doc/         спецификация протокола dumpinfo
