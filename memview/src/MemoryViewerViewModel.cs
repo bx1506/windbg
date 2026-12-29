@@ -84,6 +84,7 @@ namespace WinDbgMemViewer
         private ulong m_baseAddress;
         private bool m_hasBase;
         private bool m_initializing;
+        private bool m_x64AutoDetectDone;
         private bool m_eventSubscribed;
         private int m_selectedRowIndex;
         private bool m_isUpdatingRows;
@@ -217,6 +218,7 @@ namespace WinDbgMemViewer
         /// <summary>
         /// Инициализация при первом показе окна: запоминаем количество строк по размеру окна,
         /// подписываемся на события цели, определяем разрядность и строим вывод.
+        /// При повторном показе вкладки ручной выбор x64 сохраняется.
         /// </summary>
         public async Task EnsureInitializedAsync(int initialRowCount)
         {
@@ -237,15 +239,34 @@ namespace WinDbgMemViewer
                 }
                 m_eventSubscribed = true;
             }
-            if (m_targetState.RunningState != RunningState.Stopped)
+            if (m_targetState.RunningState != RunningState.Stopped || m_initializing)
                 return;
-            await AutoDetectX64Async();
-            if (m_hasBase || m_initializing)
-                return;
+
             m_initializing = true;
             try
             {
-                await RenderAsync();
+                // Автоопределение разрядности нужно только при первой инициализации
+                // (или пока оно не удалось): при возврате на вкладку ручной выбор
+                // x64 сбрасывать нельзя.
+                bool x64Changed = false;
+                if (!m_x64AutoDetectDone)
+                {
+                    bool wasX64 = m_isX64;
+                    m_x64AutoDetectDone = await AutoDetectX64Async();
+                    x64Changed = m_isX64 != wasX64;
+                }
+                if (m_hasBase && !x64Changed)
+                    return;
+                if (m_hasBase)
+                {
+                    // База уже есть, но разрядность изменилась — перерисовываем,
+                    // чтобы чекбокс и строки не разошлись.
+                    await RenderCurrentAsync(false);
+                }
+                else
+                {
+                    await RenderAsync();
+                }
             }
             finally
             {
@@ -445,15 +466,17 @@ namespace WinDbgMemViewer
             return rowCount;
         }
 
-        private async Task AutoDetectX64Async()
+        private async Task<bool> AutoDetectX64Async()
         {
             try
             {
                 bool is64 = await m_targetQuery.IsPointer64BitAsync();
                 IsX64 = is64;
+                return true;
             }
             catch
             {
+                return false;
             }
         }
 
@@ -476,7 +499,8 @@ namespace WinDbgMemViewer
             {
                 if (m_targetState.RunningState != RunningState.Stopped)
                     return;
-                await AutoDetectX64Async();
+                if (await AutoDetectX64Async())
+                    m_x64AutoDetectDone = true;
                 m_hasBase = false;
                 m_history.Clear();
                 m_selectedRowIndex = 0;
